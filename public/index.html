@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Dream Messenger CRM</title>
+<style>
+  :root{--bg:#0f172a;--panel:#111827;--card:#1f2937;--line:#273244;--text:#e5e7eb;--muted:#94a3b8;--accent:#22c55e;--accent2:#16a34a;--danger:#ef4444;--warn:#f59e0b;--in:#1f2937;--out:#14532d}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+  button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;background:var(--card);color:var(--text)}
+  button.primary{background:var(--accent2);color:#fff} button.danger{background:transparent;color:var(--danger);border:1px solid #7f1d1d}
+  button:hover{filter:brightness(1.15)}
+  input,select,textarea{font:inherit;background:#0b1220;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+  label{font-size:12px;color:var(--muted);display:block;margin:10px 0 4px}
+  .app{display:grid;grid-template-columns:72px 1fr;height:100vh}
+  nav{background:#020617;display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:6px;border-right:1px solid var(--line)}
+  nav .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#22c55e,#0ea5e9);display:grid;place-items:center;font-weight:800;margin-bottom:12px}
+  nav button{width:56px;height:52px;padding:0;background:transparent;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  nav button .i{font-size:20px} nav button.active{background:var(--card);color:#fff}
+  nav .spacer{flex:1}
+  main{overflow:hidden;height:100vh}
+  .view{display:none;height:100%} .view.active{display:flex}
+  .badge{background:var(--accent);color:#04140a;border-radius:999px;font-size:11px;font-weight:700;padding:1px 7px}
+  .muted{color:var(--muted)} .small{font-size:12px}
+  .pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;background:#0b1220;border:1px solid var(--line)}
+  /* Conversas */
+  .list{width:330px;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
+  .list header{padding:12px;border-bottom:1px solid var(--line);display:flex;gap:8px}
+  .items{overflow:auto;flex:1}
+  .item{padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;gap:10px;align-items:center}
+  .item:hover,.item.active{background:var(--card)}
+  .avatar{width:40px;height:40px;border-radius:50%;background:#334155;display:grid;place-items:center;font-weight:700;flex:none}
+  .item .meta{flex:1;min-width:0} .item .name{font-weight:600;display:flex;justify-content:space-between;gap:6px}
+  .item .last{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .chat{flex:1;display:flex;flex-direction:column;min-width:0}
+  .chat header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;background:var(--panel)}
+  .msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:6px;background:#0b1220}
+  .bubble{max-width:65%;padding:8px 12px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word;font-size:14px}
+  .bubble.in{background:var(--in);align-self:flex-start;border-top-left-radius:2px}
+  .bubble.out{background:var(--out);align-self:flex-end;border-top-right-radius:2px}
+  .bubble .t{font-size:10px;color:#cbd5e1;opacity:.7;text-align:right;margin-top:3px}
+  .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel)}
+  .composer textarea{resize:none;height:44px}
+  .side{width:300px;border-left:1px solid var(--line);padding:16px;overflow:auto;background:var(--panel)}
+  .empty{margin:auto;text-align:center;color:var(--muted)}
+  /* Funil */
+  .board{display:flex;gap:12px;padding:16px;overflow-x:auto;width:100%;align-items:flex-start}
+  .col{min-width:270px;width:270px;background:var(--panel);border-radius:12px;border:1px solid var(--line);display:flex;flex-direction:column;max-height:calc(100vh - 32px)}
+  .col h3{margin:0;padding:12px;font-size:14px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line)}
+  .col .cards{padding:10px;display:flex;flex-direction:column;gap:8px;overflow:auto;min-height:60px}
+  .col.over{outline:2px dashed var(--accent)}
+  .kcard{background:var(--card);border-radius:10px;padding:10px;cursor:grab;border:1px solid var(--line)}
+  .kcard .v{color:var(--accent);font-size:12px;font-weight:600}
+  /* Contatos / Conexões */
+  .page{padding:24px;overflow:auto;width:100%}
+  table{width:100%;border-collapse:collapse} th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);font-size:14px} th{color:var(--muted);font-weight:500}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .status{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+  .st-connected{background:#14532d;color:#86efac}.st-qr,.st-connecting{background:#78350f;color:#fde68a}.st-disconnected{background:#334155;color:#cbd5e1}.st-error{background:#7f1d1d;color:#fecaca}
+  .qr{background:#fff;border-radius:12px;padding:8px;width:260px;margin:12px auto;display:block}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .tabs{display:flex;gap:6px;margin:8px 0} .tabs button.active{background:var(--accent2);color:#fff}
+  code{background:#0b1220;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+  .toast{position:fixed;bottom:20px;right:20px;background:var(--card);border:1px solid var(--line);padding:12px 16px;border-radius:10px;max-width:380px;z-index:99;display:none}
+  .toast.err{border-color:var(--danger)}
+  /* Login */
+  .login{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:100}
+  .login form{width:340px} .hidden{display:none!important}
+  .back{display:none}
+  @media(max-width:820px){
+    body{height:100dvh}
+    .app{grid-template-columns:1fr;grid-template-rows:1fr 62px;height:100dvh}
+    nav{order:2;flex-direction:row;justify-content:space-around;padding:4px;border-right:0;border-top:1px solid var(--line)}
+    nav .logo,nav .spacer{display:none}
+    main{height:100%}
+    .list{width:100%;border-right:0}
+    .side{display:none!important}
+    #view-chats.open .list{display:none}
+    #view-chats:not(.open) .chat{display:none}
+    .back{display:inline-block;padding:6px 10px}
+    .chat header select{max-width:120px}
+    .bubble{max-width:85%}
+    .page{padding:14px} table{font-size:12px} th:nth-child(4),td:nth-child(4),th:nth-child(6),td:nth-child(6){display:none}
+    .col{min-width:240px;width:240px}
+  }
+</style>
+</head>
+<body>
+
+<div class="login hidden" id="login">
+  <form class="card" onsubmit="doLogin(event)">
+    <h2 style="margin-top:0">Dream Messenger CRM</h2>
+    <label>Usuário</label><input name="user" autocomplete="username" required />
+    <label>Senha</label><input name="pass" type="password" autocomplete="current-password" required />
+    <p id="loginErr" class="small" style="color:var(--danger)"></p>
+    <button class="primary" style="width:100%">Entrar</button>
+  </form>
+</div>
+
+<div class="app">
+  <nav>
+    <div class="logo">DM</div>
+    <button data-view="chats" class="active"><span class="i">💬</span>Conversas</button>
+    <button data-view="board"><span class="i">📊</span>Funil</button>
+    <button data-view="contacts"><span class="i">👥</span>Contatos</button>
+    <button data-view="conns"><span class="i">🔌</span>Conexões</button>
+    <div class="spacer"></div>
+    <button onclick="logout()"><span class="i">⎋</span>Sair</button>
+  </nav>
+  <main>
+    <!-- CONVERSAS -->
+    <section class="view active" id="view-chats">
+      <div class="list">
+        <header><input id="search" placeholder="Buscar nome, número ou tag…" oninput="renderList()" /></header>
+        <div class="items" id="items"></div>
+      </div>
+      <div class="chat" id="chat"><div class="empty">Selecione uma conversa</div></div>
+      <aside class="side hidden" id="side"></aside>
+    </section>
+
+    <!-- FUNIL -->
+    <section class="view" id="view-board"><div class="board" id="board"></div></section>
+
+    <!-- CONTATOS -->
+    <section class="view" id="view-contacts">
+      <div class="page">
+        <div class="row" style="justify-content:space-between">
+          <h2>Contatos</h2>
+          <form class="row" onsubmit="addContact(event)" style="width:auto">
+            <input name="name" placeholder="Nome" style="width:180px" />
+            <input name="phone" placeholder="5511999998888" style="width:180px" required />
+            <button class="primary">Adicionar</button>
+          </form>
+        </div>
+        <table><thead><tr><th>Nome</th><th>Telefone</th><th>Etapa</th><th>Tags</th><th>Valor</th><th>Última msg</th><th></th></tr></thead><tbody id="ctable"></tbody></table>
+      </div>
+    </section>
+
+    <!-- CONEXÕES -->
+    <section class="view" id="view-conns">
+      <div class="page">
+        <h2>Conexões de WhatsApp</h2>
+        <div class="grid">
+          <div class="card">
+            <h3 style="margin-top:0">Nova conexão</h3>
+            <div class="tabs">
+              <button type="button" id="tab-qr" class="active" onclick="setConnType('qr')">📱 QR Code</button>
+              <button type="button" id="tab-cloud" onclick="setConnType('cloud')">✅ API oficial</button>
+            </div>
+            <form onsubmit="addConnection(event)">
+              <label>Nome da conexão</label><input name="name" placeholder="Ex: Comercial" />
+              <div id="cloudFields" class="hidden">
+                <label>Phone Number ID</label><input name="phoneNumberId" placeholder="1234567890" />
+                <label>Access Token (permanente, de usuário do sistema)</label><input name="accessToken" type="password" placeholder="EAAG…" />
+                <label>WhatsApp Business Account ID (opcional)</label><input name="wabaId" />
+              </div>
+              <p class="small muted" id="connHelp">Conecta como o WhatsApp Web: escaneie o QR com o celular. Não oficial — use com moderação para evitar bloqueio.</p>
+              <button class="primary" style="width:100%">Criar conexão</button>
+            </form>
+          </div>
+          <div id="connCards" style="display:contents"></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3 style="margin-top:0">Configurar webhook da API oficial</h3>
+          <p class="small muted">No painel da Meta (WhatsApp → Configuração → Webhook), use:</p>
+          <p class="small">URL de callback: <code id="whUrl"></code></p>
+          <p class="small">Verify token: <code id="whToken"></code></p>
+          <p class="small">Assine o campo <code>messages</code>. Validação de assinatura: <span id="whSig"></span></p>
+          <p class="small muted">A URL precisa ser HTTPS pública (em teste use ngrok/cloudflared; em produção, um domínio com SSL).</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const S = { stages: [], connections: [], contacts: [], config: {}, current: null, messages: [], connType: 'qr' };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const initials = (n) => esc((n || '?').replace(/^\+/, '').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase());
+const fmtTime = (iso) => { if (!iso) return ''; const d = new Date(iso); const t = new Date(); return d.toDateString() === t.toDateString() ? d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : d.toLocaleDateString('pt-BR'); };
+const money = (v) => (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const stageOf = (id) => S.stages.find((s) => s.id === id);
+const connOf = (id) => S.connections.find((c) => c.id === id);
+
+function toast(msg, err) { const t = $('#toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : ''); t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = 'none'), 4500); }
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api' + path, { method: opts.method || 'GET', headers: { 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 401 && path !== '/login') { showLogin(); throw new Error('Faça login'); }
+  if (!res.ok) throw new Error(json.error || 'Erro');
+  return json;
+}
+
+// ---------- Login ----------
+function showLogin() { $('#login').classList.remove('hidden'); }
+async function doLogin(e) {
+  e.preventDefault(); const f = e.target;
+  try { await api('/login', { method: 'POST', body: { user: f.user.value, pass: f.pass.value } }); $('#login').classList.add('hidden'); boot(); }
+  catch (err) { $('#loginErr').textContent = err.message; }
+}
+async function logout() { await api('/logout', { method: 'POST' }).catch(() => {}); location.reload(); }
+
+// ---------- Navegação ----------
+document.querySelectorAll('nav button[data-view]').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('nav button[data-view]').forEach((x) => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + b.dataset.view));
+  renderAll();
+});
+
+// ---------- Conversas ----------
+function sortedContacts() { return [...S.contacts].sort((a, b) => (b.lastMessageAt || b.createdAt || '').localeCompare(a.lastMessageAt || a.createdAt || '')); }
+function renderList() {
+  const q = $('#search').value.toLowerCase();
+  $('#items').innerHTML = sortedContacts().filter((c) => !q || (c.name + ' ' + c.phone + ' ' + (c.tags || []).join(' ')).toLowerCase().includes(q)).map((c) => {
+    const st = stageOf(c.stageId);
+    return `<div class="item ${S.current === c.id ? 'active' : ''}" onclick="openChat('${c.id}')">
+      <div class="avatar">${initials(c.name)}</div>
+      <div class="meta"><div class="name"><span>${esc(c.name)}</span><span class="small muted">${fmtTime(c.lastMessageAt)}</span></div>
+      <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="last">${esc(c.lastMessage || 'Sem mensagens')}</div>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div>
+      ${st ? `<span class="pill" style="border-color:${st.color};color:${st.color};margin-top:4px">${esc(st.name)}</span>` : ''}</div></div>`;
+  }).join('') || '<p class="muted" style="padding:16px">Nenhuma conversa ainda. Conecte um número em <b>Conexões</b>.</p>';
+}
+
+function closeChat() { $('#view-chats').classList.remove('open'); }
+async function openChat(id) {
+  S.current = id;
+  $('#view-chats').classList.add('open');
+  document.querySelector('nav button[data-view="chats"]').click();
+  S.messages = await api(`/contacts/${id}/messages`);
+  renderChat(); renderSide(); renderList();
+  api(`/contacts/${id}/read`, { method: 'POST' }).catch(() => {});
+}
+
+function statusIcon(m) { return m.direction !== 'out' ? '' : ({ sent: '✓', delivered: '✓✓', read: '<span style="color:#38bdf8">✓✓</span>', failed: '<span style="color:#f87171">⚠</span>' }[m.status] || ''); }
+
+function renderChat() {
+  const c = S.contacts.find((x) => x.id === S.current);
+  if (!c) { $('#chat').innerHTML = '<div class="empty">Selecione uma conversa</div>'; $('#side').classList.add('hidden'); return; }
+  const active = S.connections.filter((x) => x.status === 'connected');
+  const selConn = c.connectionId && connOf(c.connectionId) ? c.connectionId : active[0]?.id;
+  const conn = connOf(selConn);
+  const outside24h = conn?.type === 'cloud' && (!c.lastInboundAt || Date.now() - Date.parse(c.lastInboundAt) > 864e5);
+  $('#chat').innerHTML = `
+    <header><button class="back" onclick="closeChat()">←</button><div class="avatar">${initials(c.name)}</div><div style="flex:1"><b>${esc(c.name)}</b><div class="small muted">+${esc(c.phone)}</div></div>
+      <select id="sendConn" style="width:auto" onchange="changeConn(this.value)">${S.connections.map((x) => `<option value="${x.id}" ${x.id === selConn ? 'selected' : ''}>${x.type === 'cloud' ? '✅' : '📱'} ${esc(x.name)} ${x.status === 'connected' ? '' : '(off)'}</option>`).join('') || '<option>Sem conexão</option>'}</select></header>
+    <div class="msgs" id="msgs">${S.messages.map((m) => `<div class="bubble ${m.direction}">${esc(m.text)}<div class="t">${fmtTime(m.createdAt)} ${statusIcon(m)}</div></div>`).join('')}</div>
+    ${outside24h ? `<div class="composer" style="flex-direction:column;align-items:stretch">
+        <div class="small" style="color:var(--warn)">⏱ Fora da janela de 24h da API oficial: só é possível enviar um <b>template aprovado</b>.</div>
+        <form class="row" onsubmit="sendTemplate(event)"><input name="name" placeholder="nome_do_template" style="flex:1" required /><input name="language" value="pt_BR" style="width:100px" /><button class="primary">Enviar template</button></form>
+      </div>` : `<form class="composer" onsubmit="sendMsg(event)"><textarea id="msgText" placeholder="Digite uma mensagem… (Enter envia, Shift+Enter quebra linha)"></textarea><button class="primary">Enviar</button></form>`}`;
+  const ta = $('#msgText'); if (ta) { ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); e.target.form.requestSubmit(); } }; ta.focus(); }
+  const box = $('#msgs'); box.scrollTop = box.scrollHeight;
+}
+
+async function changeConn(id) { await api(`/contacts/${S.current}`, { method: 'PATCH', body: { connectionId: id } }); }
+
+async function sendMsg(e) {
+  e.preventDefault(); const ta = $('#msgText'); const text = ta.value.trim(); if (!text) return;
+  ta.value = '';
+  try { await api(`/contacts/${S.current}/send`, { method: 'POST', body: { text, connectionId: $('#sendConn')?.value } }); }
+  catch (err) { ta.value = text; toast(err.message, true); }
+}
+async function sendTemplate(e) {
+  e.preventDefault(); const f = e.target;
+  try { await api(`/contacts/${S.current}/template`, { method: 'POST', body: { name: f.name.value.trim(), language: f.language.value.trim(), connectionId: $('#sendConn')?.value } }); toast('Template enviado'); }
+  catch (err) { toast(err.message, true); }
+}
+
+function renderSide() {
+  const c = S.contacts.find((x) => x.id === S.current);
+  const side = $('#side'); if (!c) return side.classList.add('hidden');
+  side.classList.remove('hidden');
+  side.innerHTML = `<h3 style="margin-top:0">Dados do lead</h3>
+    <label>Nome</label><input value="${esc(c.name)}" onchange="patch({name:this.value})" />
+    <label>E-mail</label><input value="${esc(c.email || '')}" onchange="patch({email:this.value})" />
+    <label>Etapa do funil</label><select onchange="patch({stageId:this.value})">${S.stages.map((s) => `<option value="${s.id}" ${s.id === c.stageId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+    <label>Valor da oportunidade (R$)</label><input type="number" step="0.01" value="${Number(c.value) || 0}" onchange="patch({value:Number(this.value)})" />
+    <label>Tags (separadas por vírgula)</label><input value="${esc((c.tags || []).join(', '))}" onchange="patch({tags:this.value.split(',').map(t=>t.trim()).filter(Boolean)})" />
+    <label>Anotações</label><textarea rows="6" onchange="patch({notes:this.value})">${esc(c.notes || '')}</textarea>
+    <p class="small muted">Criado em ${new Date(c.createdAt).toLocaleString('pt-BR')}</p>
+    <button class="danger" onclick="delContact('${c.id}')">Excluir contato</button>`;
+}
+async function patch(body) { try { await api(`/contacts/${S.current}`, { method: 'PATCH', body }); toast('Salvo'); } catch (e) { toast(e.message, true); } }
+async function delContact(id) { if (!confirm('Excluir contato e todo o histórico?')) return; await api(`/contacts/${id}`, { method: 'DELETE' }); }
+
+// ---------- Funil (kanban) ----------
+function renderBoard() {
+  $('#board').innerHTML = S.stages.map((s) => {
+    const cs = S.contacts.filter((c) => c.stageId === s.id);
+    const total = cs.reduce((a, c) => a + (Number(c.value) || 0), 0);
+    return `<div class="col" data-stage="${s.id}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropCard(event,'${s.id}')">
+      <h3><span><span style="color:${s.color}">●</span> ${esc(s.name)} <span class="muted small">(${cs.length})</span></span><span class="small muted">${money(total)}</span></h3>
+      <div class="cards">${cs.map((c) => `<div class="kcard" draggable="true" ondragstart="event.dataTransfer.setData('id','${c.id}')" ondblclick="openChat('${c.id}')">
+        <b>${esc(c.name)}</b><div class="small muted">+${esc(c.phone)}</div>
+        ${c.value ? `<div class="v">${money(c.value)}</div>` : ''}
+        <div class="small muted" style="margin-top:4px">${esc((c.lastMessage || '').slice(0, 60))}</div>
+        ${(c.tags || []).map((t) => `<span class="pill" style="margin:4px 4px 0 0">${esc(t)}</span>`).join('')}</div>`).join('')}</div></div>`;
+  }).join('') + `<div class="col" style="padding:12px"><form onsubmit="addStage(event)"><label style="margin-top:0">Nova etapa</label><input name="name" required /><label>Cor</label><input name="color" type="color" value="#64748b" style="height:38px;padding:2px" /><button class="primary" style="width:100%;margin-top:10px">Adicionar</button></form>
+    <p class="small muted">Arraste os cards entre colunas. Duplo clique abre a conversa.</p>
+    ${S.stages.map((s) => `<div class="row small" style="justify-content:space-between;margin-top:6px"><span>${esc(s.name)}</span><a href="#" style="color:var(--danger)" onclick="delStage('${s.id}');return false">remover</a></div>`).join('')}</div>`;
+}
+async function dropCard(e, stageId) {
+  e.preventDefault(); e.currentTarget.classList.remove('over');
+  const id = e.dataTransfer.getData('id'); const c = S.contacts.find((x) => x.id === id);
+  if (c && c.stageId !== stageId) { c.stageId = stageId; renderBoard(); await api(`/contacts/${id}`, { method: 'PATCH', body: { stageId } }); }
+}
+async function addStage(e) { e.preventDefault(); const f = e.target; await api('/stages', { method: 'POST', body: { name: f.name.value, color: f.color.value } }).catch((x) => toast(x.message, true)); }
+async function delStage(id) { if (confirm('Remover etapa? Os contatos vão para a primeira etapa.')) await api(`/stages/${id}`, { method: 'DELETE' }).catch((x) => toast(x.message, true)); }
+
+// ---------- Contatos ----------
+function renderContacts() {
+  $('#ctable').innerHTML = sortedContacts().map((c) => `<tr><td><a href="#" onclick="openChat('${c.id}');return false" style="color:var(--text)">${esc(c.name)}</a></td><td>+${esc(c.phone)}</td>
+    <td>${esc(stageOf(c.stageId)?.name || '-')}</td><td>${(c.tags || []).map((t) => `<span class="pill">${esc(t)}</span>`).join(' ')}</td><td>${money(c.value)}</td><td class="muted small">${fmtTime(c.lastMessageAt)}</td>
+    <td><button onclick="openChat('${c.id}')">Abrir</button></td></tr>`).join('');
+}
+async function addContact(e) {
+  e.preventDefault(); const f = e.target;
+  try { const c = await api('/contacts', { method: 'POST', body: { name: f.name.value, phone: f.phone.value } }); f.reset(); openChat(c.id); }
+  catch (err) { toast(err.message, true); }
+}
+
+// ---------- Conexões ----------
+function setConnType(t) {
+  S.connType = t; $('#tab-qr').classList.toggle('active', t === 'qr'); $('#tab-cloud').classList.toggle('active', t === 'cloud');
+  $('#cloudFields').classList.toggle('hidden', t !== 'cloud');
+  $('#connHelp').textContent = t === 'qr'
+    ? 'Conecta como o WhatsApp Web: escaneie o QR com o celular. Não oficial — use com moderação para evitar bloqueio.'
+    : 'API oficial da Meta (WhatsApp Business Platform). Estável e sem risco de bloqueio, mas mensagens fora da janela de 24h exigem template aprovado.';
+}
+async function addConnection(e) {
+  e.preventDefault(); const f = e.target;
+  try {
+    await api('/connections', { method: 'POST', body: { type: S.connType, name: f.name.value, phoneNumberId: f.phoneNumberId.value, accessToken: f.accessToken.value, wabaId: f.wabaId.value } });
+    f.reset(); toast(S.connType === 'qr' ? 'Gerando QR Code…' : 'Validando credenciais…');
+  } catch (err) { toast(err.message, true); }
+}
+const stLabel = { connected: 'Conectado', qr: 'Aguardando leitura do QR', connecting: 'Conectando…', disconnected: 'Desconectado', error: 'Erro' };
+function renderConns() {
+  $('#connCards').innerHTML = S.connections.map((c) => `<div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">${c.type === 'cloud' ? '✅' : '📱'} ${esc(c.name)}</h3><span class="status st-${c.status}">${stLabel[c.status] || c.status}</span></div>
+    <p class="small muted">${c.type === 'cloud' ? 'API oficial (Cloud API)' : 'QR Code (WhatsApp Web)'}${c.phone ? ' · +' + esc(c.phone) : ''}${c.profileName ? ' · ' + esc(c.profileName) : ''}</p>
+    ${c.type === 'cloud' ? `<p class="small">Phone Number ID: <code>${esc(c.cloud?.phoneNumberId)}</code></p>` : ''}
+    ${c.status === 'qr' && c.qr ? `<img class="qr" src="${c.qr}" alt="QR Code" /><p class="small muted" style="text-align:center">WhatsApp → Aparelhos conectados → Conectar um aparelho</p>` : ''}
+    ${c.error ? `<p class="small" style="color:#fca5a5">${esc(c.error)}</p>` : ''}
+    <div class="row">
+      ${c.status === 'connected' || c.status === 'qr' || c.status === 'connecting' ? `<button onclick="connAct('${c.id}','stop')">Pausar</button>` : `<button class="primary" onclick="connAct('${c.id}','start')">${c.type === 'qr' ? 'Conectar / gerar QR' : 'Conectar'}</button>`}
+      ${c.type === 'qr' ? `<button onclick="connAct('${c.id}','logout')">Desconectar aparelho</button>` : `<button onclick="updToken('${c.id}')">Trocar token</button>`}
+      <button class="danger" onclick="delConn('${c.id}')">Excluir</button>
+    </div></div>`).join('');
+  $('#whUrl').textContent = location.origin + (S.config.webhookPath || '/webhook/whatsapp');
+  $('#whToken').textContent = S.config.verifyToken || '';
+  $('#whSig').innerHTML = S.config.signatureCheck ? '<b style="color:var(--accent)">ativa</b>' : '<b style="color:var(--warn)">desativada (defina WHATSAPP_APP_SECRET)</b>';
+}
+async function connAct(id, act) { await api(`/connections/${id}/${act}`, { method: 'POST' }).catch((e) => toast(e.message, true)); }
+async function delConn(id) { if (confirm('Excluir esta conexão?')) await api(`/connections/${id}`, { method: 'DELETE' }).catch((e) => toast(e.message, true)); }
+async function updToken(id) { const t = prompt('Novo Access Token:'); if (!t) return; await api(`/connections/${id}`, { method: 'PATCH', body: { accessToken: t } }); await connAct(id, 'start'); }
+
+// ---------- Tempo real ----------
+function upsert(arr, item) { const i = arr.findIndex((x) => x.id === item.id); if (i >= 0) arr[i] = { ...arr[i], ...item }; else arr.push(item); }
+function renderAll() { renderList(); renderBoard(); renderContacts(); renderConns(); }
+
+let socket;
+function connectSocket() {
+  socket = io();
+  socket.on('connect_error', () => {});
+  socket.on('message', ({ message, contact }) => {
+    upsert(S.contacts, contact);
+    const c = S.contacts.find((x) => x.id === contact.id);
+    if (S.current === contact.id) {
+      if (!S.messages.some((m) => m.id === message.id)) S.messages.push(message);
+      renderChat();
+      if (message.direction === 'in') { c.unread = 0; api(`/contacts/${contact.id}/read`, { method: 'POST' }).catch(() => {}); }
+    } else if (message.direction === 'in') {
+      toast(`💬 ${contact.name}: ${message.text?.slice(0, 80)}`);
+    }
+    renderList(); renderBoard(); renderContacts();
+  });
+  socket.on('message:status', ({ id, contactId, status, error }) => {
+    if (S.current === contactId) { const m = S.messages.find((x) => x.id === id); if (m) { m.status = status; renderChat(); } }
+    if (status === 'failed' && error) toast('Falha no envio: ' + error, true);
+  });
+  socket.on('contact', (c) => { upsert(S.contacts, c); renderList(); renderBoard(); renderContacts(); });
+  socket.on('contact:deleted', ({ id }) => { S.contacts = S.contacts.filter((c) => c.id !== id); if (S.current === id) { S.current = null; renderChat(); } renderAll(); });
+  socket.on('stages', (st) => { S.stages = [...st].sort((a, b) => a.order - b.order); renderAll(); if (S.current) renderSide(); });
+  socket.on('connection', (c) => { upsert(S.connections, c); renderConns(); if (c.status === 'connected') toast(`✅ ${c.name} conectado`); });
+  socket.on('connection:deleted', ({ id }) => { S.connections = S.connections.filter((c) => c.id !== id); renderConns(); });
+}
+
+async function boot() {
+  try {
+    const st = await api('/state');
+    Object.assign(S, st);
+    renderAll();
+    if (!socket) connectSocket();
+  } catch {}
+}
+boot();
+</script>
+</body>
+</html>
